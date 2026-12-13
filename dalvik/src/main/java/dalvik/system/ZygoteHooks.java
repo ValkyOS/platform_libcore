@@ -73,13 +73,15 @@ public final class ZygoteHooks {
      * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
-    public static void onBeginPreload() {
-        com.android.i18n.system.ZygoteHooks.onBeginPreload();
+    public static void onBeginPreload(boolean fullPreload) {
+        if (fullPreload) {
+            com.android.i18n.system.ZygoteHooks.onBeginPreload();
 
-        ICU.initializeCacheInZygote();
-        DecimalFormatData.initializeCacheInZygote();
-        SimpleDateFormatData.initializeCacheInZygote();
-        Collator.getInstance();
+            ICU.initializeCacheInZygote();
+            DecimalFormatData.initializeCacheInZygote();
+            SimpleDateFormatData.initializeCacheInZygote();
+            Collator.getInstance();
+        }
 
         // Look up JaCoCo on the boot classpath, if it exists. This will be used later for enabling
         // memory-mapped Java coverage.
@@ -96,12 +98,22 @@ public final class ZygoteHooks {
     }
 
     /**
+     * Called when the zygote begins preloading classes and data.
+     *
+     * @hide
+     */
+    @SystemApi(client = MODULE_LIBRARIES)
+    public static void onBeginPreload() {
+        onBeginPreload(true);
+    }
+
+    /**
      * Called when the zygote has completed preloading classes and data.
      *
      * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
-    public static void onEndPreload() {
+    public static void onEndPreload(boolean fullPreload) {
         // TODO(b/395108129): Switch to individual modules profile for preloading HttpEngine for
         // devices from S -> V. This should be a cleaner way to do preloading without having the
         // code live in libcore.
@@ -132,12 +144,24 @@ public final class ZygoteHooks {
                 // disjoint.
             }
         }
-        com.android.i18n.system.ZygoteHooks.onEndPreload();
+        if (fullPreload) {
+            com.android.i18n.system.ZygoteHooks.onEndPreload();
+        }
 
         // Clone standard descriptors as originals closed / rebound during zygote post fork.
         FileDescriptor.in.cloneForFork();
         FileDescriptor.out.cloneForFork();
         FileDescriptor.err.cloneForFork();
+    }
+
+    /**
+     * Called when the zygote has completed preloading classes and data.
+     *
+     * @hide
+     */
+    @SystemApi(client = MODULE_LIBRARIES)
+    public static void onEndPreload() {
+        onEndPreload(true);
     }
 
     /**
